@@ -264,6 +264,8 @@ mod tests {
         assert_eq!(v[1].launch_args(Some("modelo-novo"), None), vec!["-m", "modelo-novo"]);
     }
 
+    /// PATHEXT e caminho com `C:` só existem no Windows.
+    #[cfg(windows)]
     #[test]
     fn acha_cmd_pelo_pathext() {
         let dir = std::env::temp_dir().join(format!("agent-dash-teste-{}", std::process::id()));
