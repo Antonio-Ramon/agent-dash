@@ -1,0 +1,22 @@
+# Pacote do Arch Linux a partir do binário do release (sem compilar).
+# O workflow release troca @VERSION@ e os @SHA256_*@ e anexa este arquivo ao release:
+# baixe o PKGBUILD do release numa pasta vazia e rode `makepkg -si`.
+pkgname=agent-dash-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Dashboard TUI para monitorar sessões, agentes, shells e consumo de tokens do Claude Code"
+arch=('x86_64')
+url="https://github.com/Antonio-Ramon/agent-dash"
+license=('MIT')
+provides=('agent-dash')
+conflicts=('agent-dash')
+options=('!debug')
+source=("agent-dash-$pkgver::$url/releases/download/v$pkgver/agent-dash-x86_64-linux"
+        "LICENSE-$pkgver::https://raw.githubusercontent.com/Antonio-Ramon/agent-dash/v$pkgver/LICENSE")
+sha256sums=('@SHA256_BIN@'
+            '@SHA256_LICENSE@')
+
+package() {
+    install -Dm755 "agent-dash-$pkgver" "$pkgdir/usr/bin/agent-dash"
+    install -Dm644 "LICENSE-$pkgver" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

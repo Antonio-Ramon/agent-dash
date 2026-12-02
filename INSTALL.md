@@ -8,7 +8,7 @@ Para detalhes de funcionamento (de onde vêm os dados, como os tokens são conta
 
 | Requisito | Por quê | Como conferir |
 |---|---|---|
-| **Windows 10 ou 11** | O dashboard usa recursos do Windows (pseudo-terminal ConPTY, área de transferência, Explorer). Não foi testado em Linux nem macOS. | — |
+| **Windows 10 ou 11**, ou **Linux x86_64** | O dashboard nasceu no Windows. No Linux ele roda (pacotes na seção 3.3), mas copiar (`c`), abrir no Explorer/Bloco de Notas (`e`, `o`) e "aba nova" ainda não funcionam. macOS não é suportado. | — |
 | **Claude Code** instalado e no PATH | É ele que o dashboard monitora e abre. | `claude --version` |
 | **Git** (só para compilar) | Para baixar o repositório (seção 3.2). | `git --version` |
 | **Rust 1.88 ou mais novo, pelo rustup** (só para compilar) | Para compilar (seção 3.2). Ter "algum" Rust não basta: a seção 2 mostra como conferir. | `where.exe cargo` e `rustc -vV` |
@@ -149,6 +149,24 @@ agent-dash --help
 agent-dash --dump     # resumo em texto das suas sessões, sem abrir a interface
 ```
 
+### 3.3 Linux: `.deb`, `.rpm` ou Arch
+
+Cada release traz pacotes para Linux x86_64. O binário é estático (musl): funciona em qualquer
+distro, sem depender da versão da glibc. Baixe do [release mais recente](https://github.com/Antonio-Ramon/agent-dash/releases/latest)
+o arquivo da sua distro e instale:
+
+| Distro | Arquivo | Instalar | Desinstalar |
+|---|---|---|---|
+| Debian, Ubuntu, Mint, Pop!_OS | `agent-dash_X.Y.Z-1_amd64.deb` | `sudo apt install ./agent-dash_*_amd64.deb` | `sudo apt remove agent-dash` |
+| Fedora, RHEL, Rocky, openSUSE | `agent-dash-X.Y.Z-1.x86_64.rpm` | `sudo dnf install ./agent-dash-*.x86_64.rpm` (openSUSE: `sudo zypper install ...`) | `sudo dnf remove agent-dash` |
+| Arch, Manjaro, EndeavourOS | `PKGBUILD` | numa pasta vazia com o `PKGBUILD`: `makepkg -si` | `sudo pacman -R agent-dash-bin` |
+| Qualquer outra | `agent-dash-x86_64-linux` | `install -Dm755 agent-dash-x86_64-linux ~/.local/bin/agent-dash` | `rm ~/.local/bin/agent-dash` |
+
+- O executável vai para `/usr/bin/agent-dash` (já no PATH). Confira com `agent-dash --version`.
+- O `PKGBUILD` baixa o binário do próprio release e confere o SHA-256 antes de instalar.
+- **No Linux não há atualização automática**: quem cuida de `/usr/bin` é o gerenciador de pacotes.
+  Para atualizar, baixe o pacote da versão nova e instale por cima, com o mesmo comando.
+
 ## 4. Primeiro uso
 
 Abra um terminal (de preferência o Windows Terminal, com a janela grande) e rode:
@@ -239,7 +257,7 @@ exemplo, instala com `npm install -g @openai/codex`. Detalhes no [README](README
 
 ## 6. Atualizar
 
-**A partir da versão 0.2.0 o agent-dash se atualiza sozinho.** Ao abrir, ele confere o release mais
+**No Windows, a partir da versão 0.2.0, o agent-dash se atualiza sozinho.** No Linux, atualize pelo pacote (seção 3.3). Ao abrir, ele confere o release mais
 recente no GitHub; se houver versão mais nova, baixa o executável, troca o atual e reabre já
 atualizado. Não precisa de Rust nem do repositório para isso.
 
@@ -267,6 +285,8 @@ agent-dash --uninstall                                         # se instalou pel
 cargo uninstall agent-dash                                     # se compilou (3.2)
 Remove-Item -Recurse "$env:LOCALAPPDATA\agent-dash"            # lista de itens limpos com `d`
 ```
+
+No Linux, use o comando de desinstalar da tabela da [3.3](#33-linux-deb-rpm-ou-arch).
 
 `agent-dash --uninstall` tira a pasta de instalação do PATH do usuário e apaga o executável e a pasta.
 Ele só mexe numa pasta que tenha apenas o agent-dash: se houver outros arquivos nela, avisa e não

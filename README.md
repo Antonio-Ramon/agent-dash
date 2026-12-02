@@ -23,8 +23,9 @@ dentro do painel. Ver [Outros agentes](#outros-agentes-antigravity-codex).
 
 ## Instalação
 
-Precisa de Windows 10 ou 11 e do Claude Code no PATH. **Não precisa de Rust:** cada release
-traz o `agent-dash.exe` pronto. O passo a passo completo está no
+Precisa de Windows 10 ou 11 (ou Linux x86_64) e do Claude Code no PATH. **Não precisa de Rust:** cada release
+traz o `agent-dash.exe` pronto e pacotes `.deb`, `.rpm` e `PKGBUILD` (Arch) para Linux
+([seção 3.3 do guia](INSTALL.md#33-linux-deb-rpm-ou-arch)). O passo a passo completo está no
 [guia de instalação e uso](INSTALL.md).
 
 **1. Baixe o `agent-dash.exe`** do [release mais recente](https://github.com/Antonio-Ramon/agent-dash/releases/latest)

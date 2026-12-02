@@ -20,6 +20,25 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sysinfo = "0.33"
 
+# Pacotes Linux (.deb e .rpm), gerados pelo job `linux` do workflow release a partir do binário
+# musl (estático: não depende da glibc da distro, por isso não há Depends/Requires).
+# Com --target, as duas ferramentas trocam target/release por target/<triplo>/release.
+[package.metadata.deb]
+maintainer = "Antonio Ramon <antonio-ramon-dev@outlook.com>"
+section = "utils"
+priority = "optional"
+assets = [
+    ["target/release/agent-dash", "usr/bin/", "755"],
+    ["README.md", "usr/share/doc/agent-dash/", "644"],
+]
+
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/agent-dash", dest = "/usr/bin/agent-dash", mode = "755" },
+    { source = "README.md", dest = "/usr/share/doc/agent-dash/README.md", mode = "644", doc = true },
+    { source = "LICENSE", dest = "/usr/share/licenses/agent-dash/LICENSE", mode = "644", doc = true },
+]
+
 [profile.release]
 opt-level = 3
 lto = "thin"
