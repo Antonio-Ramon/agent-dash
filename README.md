@@ -27,15 +27,10 @@ Precisa de Windows 10 ou 11 e do Claude Code no PATH. **Não precisa de Rust:** 
 traz o `agent-dash.exe` pronto. O passo a passo completo está no
 [guia de instalação e uso](INSTALL.md).
 
-**1. Baixe o executável e coloque no PATH.** Cole num PowerShell:
-
-```powershell
-$dir = "$env:LOCALAPPDATA\Programs\agent-dash"
-New-Item -ItemType Directory -Force $dir | Out-Null
-Invoke-WebRequest https://github.com/Antonio-Ramon/agent-dash/releases/latest/download/agent-dash.exe -OutFile "$dir\agent-dash.exe"
-$p = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($p -notlike "*$dir*") { [Environment]::SetEnvironmentVariable("Path", "$p;$dir", "User") }
-```
+**1. Baixe o `agent-dash.exe`** do [release mais recente](https://github.com/Antonio-Ramon/agent-dash/releases/latest)
+**e dê dois cliques nele.** O próprio executável é o instalador: pergunta só a pasta (Enter aceita
+`%LOCALAPPDATA%\Programs\agent-dash`), se copia para lá e põe a pasta no PATH do seu usuário,
+sem precisar de administrador. Para instalar sem perguntas: `agent-dash.exe --install [pasta]`.
 
 **2. Confira** num terminal novo (o PATH novo só vale nos terminais abertos depois):
 
@@ -328,6 +323,7 @@ src/
   app.rs        estado da UI e teclas
   ui.rs         renderização (ratatui)
   i18n.rs       idioma da interface (pt/en, pelo idioma do Windows)
+  install.rs    instalador: o exe baixado pergunta a pasta, se copia e entra no PATH do usuário; --install/--uninstall
 ```
 
 ## Idioma
