@@ -97,19 +97,34 @@ PowerShell (veja a seção 3).
 
 ### 3.1 Baixar o executável (recomendado)
 
-Cada release traz o `agent-dash.exe` pronto, sem dependências. Cole num **PowerShell**:
+Cada release traz o `agent-dash.exe` pronto, sem dependências, e **ele mesmo é o instalador**.
 
-```powershell
-$dir = "$env:LOCALAPPDATA\Programs\agent-dash"
-New-Item -ItemType Directory -Force $dir | Out-Null
-Invoke-WebRequest https://github.com/Antonio-Ramon/agent-dash/releases/latest/download/agent-dash.exe -OutFile "$dir\agent-dash.exe"
-$p = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($p -notlike "*$dir*") { [Environment]::SetEnvironmentVariable("Path", "$p;$dir", "User") }
+1. Baixe o `agent-dash.exe` do [release mais recente](https://github.com/Antonio-Ramon/agent-dash/releases/latest).
+2. Dê dois cliques nele. Abre um terminal com uma única pergunta: onde instalar.
+   Aperte Enter para aceitar a pasta padrão, `%LOCALAPPDATA%\Programs\agent-dash`, ou digite outra.
+3. Ele se copia para essa pasta e a põe no PATH do seu usuário (não precisa de administrador).
+   No fim, pergunta se você quer abrir o dashboard na hora.
+
+```
+agent-dash 0.6.0 — instalação
+
+Onde instalar? (Enter para aceitar)
+[C:\Users\voce\AppData\Local\Programs\agent-dash]:
+  ✓ Instalado em C:\Users\voce\AppData\Local\Programs\agent-dash\agent-dash.exe
+  ✓ Pasta adicionada ao PATH do usuário
+
+Pronto! Abra um terminal novo e digite: agent-dash
 ```
 
-- O executável fica em `%LOCALAPPDATA%\Programs\agent-dash`, e essa pasta entra no PATH do seu usuário.
-  Rodar de novo não duplica o PATH.
+- O arquivo baixado pode ser apagado depois: o que fica valendo é a cópia instalada.
 - O PATH novo só vale nos terminais abertos depois. Abra um terminal novo antes de conferir (abaixo).
+- Rodar o instalador de novo não duplica o PATH. Se já houver um agent-dash instalado, a pasta dele
+  vem como padrão e o executável é trocado.
+- O Windows pode mostrar o aviso do SmartScreen ("O Windows protegeu o computador") no arquivo
+  baixado. Clique em **Mais informações > Executar assim mesmo**.
+- Para abrir o arquivo baixado sem instalar, defina `AGENT_DASH_NO_INSTALL=1` antes de rodá-lo.
+- Sem perguntas (scripts): `agent-dash.exe --install` instala na pasta padrão, e
+  `agent-dash.exe --install D:\ferramentas\agent-dash` instala na pasta dada.
 
 ### 3.2 Compilar a partir do código
 
@@ -248,13 +263,14 @@ Quem desenvolve: uma versão nova é publicada quando o `version` do `Cargo.toml
 ## 7. Desinstalar
 
 ```powershell
-Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\agent-dash"   # se instalou pelo executável (3.1)
+agent-dash --uninstall                                         # se instalou pelo executável (3.1)
 cargo uninstall agent-dash                                     # se compilou (3.2)
 Remove-Item -Recurse "$env:LOCALAPPDATA\agent-dash"            # lista de itens limpos com `d`
 ```
 
-Quem instalou pelo executável pode também tirar `%LOCALAPPDATA%\Programs\agent-dash` do PATH
-(Configurações > Sistema > Sobre > Configurações avançadas do sistema > Variáveis de Ambiente).
+`agent-dash --uninstall` tira a pasta de instalação do PATH do usuário e apaga o executável e a pasta.
+Ele só mexe numa pasta que tenha apenas o agent-dash: se houver outros arquivos nela, avisa e não
+mexe em nada.
 
 O agent-dash só lê `~/.claude`; desinstalar não apaga nenhuma conversa.
 

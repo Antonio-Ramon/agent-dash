@@ -70,7 +70,10 @@ pub fn install(new: &Path, exe: &Path, expected: &str) -> Result<(), String> {
     }
     let old = sibling(exe, "old");
     let _ = std::fs::remove_file(&old);
-    std::fs::rename(exe, &old).map_err(|e| tr!("não consegui mover o executável atual: {e}", "could not move the current executable: {e}"))?;
+    // Primeira instalação: ainda não há executável para tirar do lugar.
+    if exe.exists() {
+        std::fs::rename(exe, &old).map_err(|e| tr!("não consegui mover o executável atual: {e}", "could not move the current executable: {e}"))?;
+    }
     if let Err(e) = std::fs::rename(new, exe) {
         let _ = std::fs::rename(&old, exe);
         return Err(tr!("não consegui instalar o executável novo: {e}", "could not install the new executable: {e}"));

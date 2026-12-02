@@ -4,6 +4,7 @@ mod antigravity;
 mod app;
 mod collector;
 mod i18n;
+mod install;
 mod model;
 mod scan;
 mod sqlite;
@@ -31,7 +32,12 @@ Uso:
   agent-dash --chat-test      abre um chat embutido, manda uma mensagem e imprime (depuração)
   agent-dash --version        mostra a versão
   agent-dash --update         procura e instala uma versão mais nova, sem abrir a interface
+  agent-dash --install [DIR]  instala sem perguntar (padrão: %LOCALAPPDATA%\\Programs\\agent-dash) e põe no PATH
+  agent-dash --uninstall      tira a pasta do PATH e apaga o executável instalado
   agent-dash --help           esta mensagem
+
+Aberto fora do PATH (dois cliques no arquivo baixado), ele pergunta a pasta e se instala.
+Para abrir uma cópia fora do PATH sem instalar, defina AGENT_DASH_NO_INSTALL=1.
 
 Lê ~/.claude (ou $CLAUDE_CONFIG_DIR). Dentro do dashboard, aperte ? para ver os atalhos.
 
@@ -56,7 +62,12 @@ Usage:
   agent-dash --chat-test      opens an embedded chat, sends a message and prints it (debugging)
   agent-dash --version        shows the version
   agent-dash --update         looks for and installs a newer version, without opening the interface
+  agent-dash --install [DIR]  installs without asking (default: %LOCALAPPDATA%\\Programs\\agent-dash) and adds it to PATH
+  agent-dash --uninstall      removes the folder from PATH and deletes the installed executable
   agent-dash --help           this message
+
+Opened outside PATH (double-clicking the downloaded file), it asks for a folder and installs itself.
+To open a copy outside PATH without installing, set AGENT_DASH_NO_INSTALL=1.
 
 Reads ~/.claude (or $CLAUDE_CONFIG_DIR). Inside the dashboard, press ? to see the shortcuts.
 
@@ -109,6 +120,16 @@ fn main() -> anyhow::Result<()> {
         }
         return Ok(());
     }
+    if let Some(i) = args.iter().position(|a| a == "--install") {
+        // Instala sem perguntar: na pasta dada ou na padrão.
+        let dir = args.get(i + 1).filter(|a| !a.starts_with("--")).map(std::path::PathBuf::from);
+        let dir = install::install(&dir.unwrap_or_else(install::default_dir)).map_err(|e| anyhow::anyhow!(e))?;
+        println!("{}", i18n::tr!("Pronto! Abra um terminal novo e digite: agent-dash ({})", "Done! Open a new terminal and type: agent-dash ({})", dir.display()));
+        return Ok(());
+    }
+    if args.iter().any(|a| a == "--uninstall") {
+        return install::uninstall().map_err(|e| anyhow::anyhow!(e));
+    }
     if args.iter().any(|a| a == "--dump") {
         return dump();
     }
@@ -140,6 +161,10 @@ fn main() -> anyhow::Result<()> {
         // Depuração: renderiza cada painel em memória e imprime (não precisa de TTY).
         let size = args.get(i + 1).cloned().unwrap_or_else(|| "160x45".into());
         return frame(&size);
+    }
+    // Executável recém-baixado, fora do PATH: vira o instalador.
+    if args.is_empty() && std::io::IsTerminal::is_terminal(&std::io::stdin()) && install::needed() {
+        std::process::exit(install::wizard());
     }
     run_tui()
 }
