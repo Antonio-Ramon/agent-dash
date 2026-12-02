@@ -6,6 +6,8 @@ name: release
 on:
   push:
     branches: [main]
+  # Em PR compila, empacota e testa a instalação, mas não publica nada.
+  pull_request:
 
 permissions:
   contents: write
@@ -13,6 +15,9 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      new: ${{ steps.v.outputs.new }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -46,8 +51,65 @@ jobs:
           test "$(./target/release/agent-dash.exe --version)" = "agent-dash ${{ steps.v.outputs.version }}"
 
       - name: Publicar o release
-        if: steps.v.outputs.new == 'true'
+        if: steps.v.outputs.new == 'true' && github.event_name == 'push'
         shell: bash
         run: |
           gh release create "v${{ steps.v.outputs.version }}" target/release/agent-dash.exe \
             --target "$GITHUB_SHA" --title "v${{ steps.v.outputs.version }}" --generate-notes
+
+  # Pacotes Linux, anexados ao release que o job de cima acabou de criar.
+  # Binário musl (estático): o mesmo arquivo roda em qualquer distro x86_64,
+  # sem depender da versão da glibc.
+  linux:
+    needs: release
+    if: needs.release.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      V: ${{ needs.release.outputs.version }}
+      TARGET: x86_64-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar
+        run: |
+          sudo apt-get update && sudo apt-get install -y musl-tools
+          rustup target add "$TARGET"
+          cargo install --locked cargo-deb cargo-generate-rpm
+
+      - name: Compilar
+        run: cargo build --release --locked --target "$TARGET"
+
+      - name: Conferir o executável
+        run: |
+          cargo test --release --locked --target "$TARGET"
+          test "$(target/$TARGET/release/agent-dash --version)" = "agent-dash $V"
+
+      - name: Empacotar
+        run: |
+          mkdir dist
+          cargo deb --no-build --target "$TARGET" -o dist/
+          cargo generate-rpm --target "$TARGET" -o dist/
+          cp "target/$TARGET/release/agent-dash" dist/agent-dash-x86_64-linux
+          sed -e "s/@VERSION@/$V/" \
+              -e "s/@SHA256_BIN@/$(sha256sum dist/agent-dash-x86_64-linux | cut -d' ' -f1)/" \
+              -e "s/@SHA256_LICENSE@/$(sha256sum LICENSE | cut -d' ' -f1)/" \
+              packaging/arch/PKGBUILD > dist/PKGBUILD
+          ls -l dist
+
+      - name: Instalar os pacotes (Ubuntu, Fedora e Arch)
+        run: |
+          sudo apt-get install -y ./dist/*.deb
+          test "$(agent-dash --version)" = "agent-dash $V"
+          docker run --rm -v "$PWD/dist:/d:ro" fedora:latest \
+            sh -c "dnf install -y /d/*.rpm >/dev/null && agent-dash --version" | grep -qx "agent-dash $V"
+          # makepkg não roda como root; os fontes vêm de dist/ (o release ainda não tem os arquivos).
+          docker run --rm -v "$PWD/dist:/d:ro" -v "$PWD/LICENSE:/LICENSE:ro" archlinux:latest sh -c '
+            pacman -Sy --noconfirm --needed base-devel >/dev/null && useradd -m b &&
+            cd /home/b && cp /d/PKGBUILD . && cp /d/agent-dash-x86_64-linux agent-dash-'"$V"' && cp /LICENSE LICENSE-'"$V"' &&
+            chown -R b . && su b -c "makepkg --noconfirm" >/dev/null &&
+            pacman -U --noconfirm ./agent-dash-bin-*.pkg.tar.zst >/dev/null && agent-dash --version' | grep -qx "agent-dash $V"
+
+      - name: Anexar ao release
+        if: github.event_name == 'push'
+        run: gh release upload "v$V" dist/*.deb dist/*.rpm dist/agent-dash-x86_64-linux dist/PKGBUILD
