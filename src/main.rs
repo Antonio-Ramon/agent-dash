@@ -3,6 +3,7 @@ mod agents;
 mod antigravity;
 mod app;
 mod collector;
+mod demo;
 mod i18n;
 mod install;
 mod model;
@@ -26,6 +27,7 @@ fn help() -> String {
 Uso:
   agent-dash                  abre o dashboard
   agent-dash --dump           imprime um resumo em texto (sem TUI) e sai
+  agent-dash --demo           abre o dashboard com dados de exemplo (para prints)
   agent-dash --stop-task ID   para um shell/monitor em background pelo id
   agent-dash --fix-terminal   conserta a aba atual se ela ficou imprimindo códigos ao mexer o mouse
   agent-dash --frame [LxA]    desenha as telas em memória e imprime (depuração)
@@ -56,6 +58,7 @@ Sobre:
 Usage:
   agent-dash                  opens the dashboard
   agent-dash --dump           prints a text summary (no TUI) and exits
+  agent-dash --demo           opens the dashboard with sample data (for screenshots)
   agent-dash --stop-task ID   stops a background shell/monitor by id
   agent-dash --fix-terminal   fixes the current tab if it keeps printing codes when the mouse moves
   agent-dash --frame [WxH]    draws the screens in memory and prints them (debugging)
@@ -166,19 +169,24 @@ fn main() -> anyhow::Result<()> {
     if args.is_empty() && std::io::IsTerminal::is_terminal(&std::io::stdin()) && install::needed() {
         std::process::exit(install::wizard());
     }
-    run_tui()
+    run_tui(args.iter().any(|a| a == "--demo"))
 }
 
 fn frame(size: &str) -> anyhow::Result<()> {
     use ratatui::backend::TestBackend;
     use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     let (w, h) = size.split_once('x').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))).unwrap_or((160, 45));
-    let mut c = collector::Collector::new()?;
-    c.refresh_bg_blocking();
-    let mut snap = c.tick();
-    while c.history_pending() {
-        snap = c.tick();
-    }
+    let snap = if std::env::args().any(|a| a == "--demo") {
+        demo::snapshot(0)
+    } else {
+        let mut c = collector::Collector::new()?;
+        c.refresh_bg_blocking();
+        let mut snap = c.tick();
+        while c.history_pending() {
+            snap = c.tick();
+        }
+        snap
+    };
     let mut app = app::App::new();
     app.set_snapshot(snap);
     let (ctl_tx, _ctl_rx) = mpsc::channel();
@@ -262,7 +270,7 @@ fn frame(size: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn run_tui() -> anyhow::Result<()> {
+fn run_tui(demo: bool) -> anyhow::Result<()> {
     use std::io::IsTerminal;
     if !std::io::stdout().is_terminal() {
         anyhow::bail!(i18n::t(
@@ -271,12 +279,14 @@ fn run_tui() -> anyhow::Result<()> {
         ));
     }
     // Versão mais nova publicada: baixa, troca o executável e relança.
-    if let Some(code) = update::auto() {
+    if let Some(code) = (!demo).then(update::auto).flatten() {
         std::process::exit(code);
     }
     let (tx, rx) = mpsc::channel();
     let (ctl_tx, ctl_rx) = mpsc::channel();
-    thread::Builder::new().name("collector".into()).spawn(move || collector::run(tx, ctl_rx))?;
+    // Demo: dados de exemplo e nenhuma ação executada (o coletor nem roda).
+    let collect: fn(_, _) = if demo { demo::run } else { collector::run };
+    thread::Builder::new().name("collector".into()).spawn(move || collect(tx, ctl_rx))?;
 
     let mut terminal = ratatui::init();
     // Mouse: roda e clique nos painéis. Um panic também precisa soltar a
@@ -288,7 +298,9 @@ fn run_tui() -> anyhow::Result<()> {
     }));
     execute!(std::io::stdout(), EnableMouseCapture)?;
     let mut app = app::App::new();
-    app.offer_restore();
+    if !demo {
+        app.offer_restore();
+    }
     let result = (|| -> anyhow::Result<()> {
         // Só redesenha quando algo mudou (tecla, saída de um chat, snapshot novo)
         // ou a cada 250 ms, para relógios e avisos.
