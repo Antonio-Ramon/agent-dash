@@ -8,18 +8,7 @@ Também abre e acompanha outros agentes de linha de comando: as sessões do **An
 (`agy`, para usar o Gemini) aparecem ao lado das do Claude, com tokens, e o **Codex** roda
 dentro do painel. Ver [Outros agentes](#outros-agentes-antigravity-codex).
 
-```
- agent-dash  4 sessões (2 trabalhando) │ 1 agentes │ 0 shells 1 monitors │ hoje 99.2M tok ▂▂▃▃█▁
-┏[1] Sessões (4)━━━━CPU━━━RAM━━%RAM━tokens┓╭ Sessão agent-dash-2d ─ Resumo  Atividade  Processos ─╮
-┃● agent-dash-2d   1.2% 483MB  3.0%   5.7M┃│Status   ● ocupada   pid 7176 · v2.1.319               │
-┃● meu-backend-a6  0.4% 1.1GB  7.2% 277.9M┃│Paralelo 0 agentes rodando · 1 task em background      │
-┃● meu-site-d9     0.0% 335MB  2.1%  22.7M┃│╭ Tokens ──────────────╮╭ Ferramentas ────────────────╮│
-╭[2] Agentes (0 rodando)──────────────────╮││Cache leitura   5.4M  ││Bash   34 ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇  ││
-╭[3] Shells/Monitors/Tasks (1 rodando)────╮││Contexto atual 196.4k ││Edit   11 ▇▇▇▇▇▇              ││
-│● monitor  erros no log do servidor  …24m │╰──────────────────────╯╰────────────────────────────╯│
-╭[4] Uso por dia──────────────────────────╮│╭ Tokens/min · última hora ──────────────────────────╮│
-│dom 08/11    99.2M ■■■■■■■■■■            ││                       ▃   ▆▆█▃▃     ██      ▄█▅▅█  ││
-```
+![agent-dash com dados de exemplo (`agent-dash --demo`)](docs/screenshot.png)
 
 ## Instalação
 
@@ -54,6 +43,7 @@ Quer compilar a partir do código? Aí sim precisa de Rust: veja
 agent-dash            # abre o dashboard
 agent-dash --dump     # resumo em texto, sem TUI (útil para scripts/diagnóstico)
 agent-dash --stop-task <id>   # para um shell/monitor em background pelo id
+agent-dash --demo     # dados de exemplo, para prints e demonstrações
 agent-dash --help
 ```
 
