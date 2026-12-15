@@ -1,6 +1,6 @@
 # agent-dash
 
-Dashboard de terminal (estilo lazygit) para acompanhar o Claude Code nesta máquina:
+Dashboard de terminal para acompanhar o Claude Code nesta máquina:
 quais sessões estão abertas e o que cada uma está fazendo, quantos subagentes rodam
 em paralelo, quais shells e monitors estão em background e quantos tokens cada um consome.
 
